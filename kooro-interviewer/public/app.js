@@ -184,14 +184,14 @@ async function checkServer() {
     $('#mEars').textContent = short(d.models.stt);
     $('#mEyes').textContent = short(d.models.vision);
     $('#mVoice').textContent = d.models.voice === 'pocket' ? (d.voiceReady ? 'pocket-tts' : 'browser') : d.models.voice === 'groq' ? short(d.models.tts) : 'browser';
-    if (d.models.voice === 'pocket' && !d.voiceReady) toast("APEX's Pocket TTS voice isn't running, so the browser voice is used. Start it with: uvx pocket-tts serve");
+    if (d.models.voice === 'pocket' && !d.voiceReady) toast("Pocket TTS isn't reachable, so the browser voice is being used.");
     if (S.mock) {
       el.className = 'server bad'; $('#serverText').textContent = 'DEMO: no AI';
       banner('<b>Demo mode: no AI is running.</b> The questions are fixed and the scores are a rough keyword check, not real judging. For a real interview, put your Groq key in <code>.env</code> and run <code>npm start</code>.');
     }
     else if (!d.ready) {
       el.className = 'server bad'; $('#serverText').textContent = 'No API key';
-      banner('<b>Groq key missing.</b> Open <code>.env</code> in the project folder (copy it from <code>.env.example</code> if it isn\'t there), paste your free key from <code>console.groq.com/keys</code> after <code>GROQ_API_KEY=</code> and save. This page picks it up by itself.');
+      banner('<b>Groq key missing.</b> Set <code>GROQ_API_KEY</code> in your host\'s environment variables (Vercel: Project Settings -&gt; Environment Variables). Locally, add it to <code>.env</code>. Get a free key at <code>console.groq.com/keys</code>.');
       clearTimeout(S.keyTimer); S.keyTimer = setTimeout(waitForKey, 3000); // check again until the key is there
     } else { el.className = 'server ok'; $('#serverText').textContent = `Groq · ${short(d.models.chat)}`; banner(''); }
   } catch {

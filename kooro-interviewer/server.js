@@ -45,16 +45,16 @@ const MODELS = {
   stt: process.env.STT_MODEL || 'whisper-large-v3-turbo',
   // voice: "pocket" = Kyutai Pocket TTS running on this laptop (free, natural, offline)
   //        "groq"   = Groq's Orpheus voice      "browser" = the browser's built-in voice
-  voice: (process.env.VOICE_ENGINE || 'pocket').toLowerCase(),
+  voice: (process.env.VOICE_ENGINE || (process.env.VERCEL ? 'browser' : 'pocket')).toLowerCase(),
   pocketVoice: process.env.POCKET_TTS_VOICE ?? 'alba',
   tts: process.env.TTS_MODEL || 'canopylabs/orpheus-v1-english',
   ttsVoice: process.env.TTS_VOICE || 'hannah',
 };
-const POCKET_URL = (process.env.POCKET_TTS_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
+const POCKET_URL = (process.env.POCKET_TTS_URL || (process.env.VERCEL ? '' : 'http://127.0.0.1:8000')).replace(/\/$/, '');
 
 // Is the Pocket TTS server up? (checked when the page loads)
 async function pocketReady() {
-  if (MODELS.voice !== 'pocket') return false;
+  if (MODELS.voice !== 'pocket' || !POCKET_URL) return false;
   try { return (await fetch(POCKET_URL + '/health', { signal: AbortSignal.timeout(1200) })).ok; } catch { return false; }
 }
 

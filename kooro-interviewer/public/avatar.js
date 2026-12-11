@@ -31,7 +31,7 @@ export class Bot {
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'bot-canvas';
     const r = this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true });
-    r.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.toneMapping = THREE.NeutralToneMapping;
     r.shadowMap.enabled = true;
@@ -48,7 +48,7 @@ export class Bot {
     scene.add(new THREE.HemisphereLight(0xffffff, 0xd9d2e8, 0.55));
     const key = new THREE.DirectionalLight(0xffffff, 1.55);
     key.position.set(-2.4, 4.6, 3.4); key.castShadow = true;
-    key.shadow.mapSize.setScalar(2048);
+    key.shadow.mapSize.setScalar(1024);
     Object.assign(key.shadow.camera, { left: -2.2, right: 2.2, top: 2.6, bottom: -1.4, near: 0.5, far: 12 });
     key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
     key.target.position.set(0, 0.7, 0);
@@ -91,7 +91,10 @@ export class Bot {
     this.canvas.addEventListener('click', () => this.robot.pressChest());
     this.ro = new ResizeObserver(() => this._resize());
     this.timer = new THREE.Timer();
-    r.setAnimationLoop(now => this._tick(now));
+    this._animate = now => this._tick(now);
+    this.rendering = false;
+    this._onVisibilityChange = () => this._syncLoop();
+    document.addEventListener('visibilitychange', this._onVisibilityChange);
   }
 
   // ---------- public ----------
@@ -101,6 +104,7 @@ export class Bot {
     this.container = el;
     this.ro.disconnect(); this.ro.observe(el);
     this._resize();
+    this._syncLoop();
   }
   setState(s) {
     const was = this.state; this.state = s; this.targetColor.setHex(STATE_COLOR[s] ?? STATE_COLOR.idle);
@@ -122,12 +126,22 @@ export class Bot {
   // ---------- stage ----------
   _resize() {
     const el = this.container; if (!el) return;
-    const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return;
+    const w = el.clientWidth, h = el.clientHeight;
+    if (!w || !h) { this._syncLoop(); return; }
     this.renderer.setSize(w, h, false);
     const cam = this.camera; cam.aspect = w / h;
     const tan = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
     const d = Math.max(1.02 / tan, 0.85 / (tan * cam.aspect));
     cam.position.set(0, 1.12, d); cam.lookAt(this.target); cam.updateProjectionMatrix();
+    this._syncLoop();
+  }
+
+  _syncLoop() {
+    const el = this.container;
+    const active = Boolean(!document.hidden && el && el.clientWidth > 0 && el.clientHeight > 0);
+    if (active === this.rendering) return;
+    this.rendering = active;
+    this.renderer.setAnimationLoop(active ? this._animate : null);
   }
 
   _tick(now) {
